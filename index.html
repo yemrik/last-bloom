@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Last Bloom — SCC</title>
+  <meta name="claude:search" content="A playable first-person 3D adventure game for the Start Coding Club. You explore a frozen valley, solve hands-on puzzles about logic, sorting, networking and system dependencies, and change the world through winter, spring, summer and autumn. Exploration and puzzles in a walking-adventure style, with no music and no characters." />
+  <link rel="icon" type="image/png" href="brand/scc_icon_color.png" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Loading -->
+  <div id="loading" class="screen">
+    <img src="brand/scc_icon_color.png" class="load-logo" alt="SCC" />
+    <div class="load-title">THE LAST BLOOM</div>
+    <div class="load-track"><div id="load-bar"></div></div>
+    <div id="load-text">Preparing Elaria…</div>
+  </div>
+
+  <!-- Title -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-inner">
+      <img src="brand/scc_lockup_white.png" class="menu-logo" alt="SCC — Start Coding Club" />
+      <div class="eyebrow">A Start Coding Club production</div>
+      <h1>THE LAST<br/>BLOOM</h1>
+      <p class="tag">A frozen valley. A silent machine. Nothing but your curiosity.</p>
+      <div class="menu-buttons">
+        <button id="btn-continue" class="btn primary hidden">Continue Journey</button>
+        <button id="btn-start" class="btn primary">Start Journey</button>
+        <button class="btn" data-panel="settings">Settings</button>
+        <button class="btn" data-panel="controls">Controls</button>
+      </div>
+      <div class="menu-foot">Headphones recommended · Keyboard &amp; mouse</div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <canvas id="compass" width="520" height="44"></canvas>
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"><span class="key">E</span><span id="prompt-text"></span></div>
+    <div class="hold hidden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15.9" class="bg"/><circle id="hold-ring" cx="20" cy="20" r="15.9" pathLength="100"/></svg></div>
+    <div id="tools"></div>
+    <div id="seasons"></div>
+    <div id="toasts"></div>
+    <div id="chapter"><div id="chapter-title"></div><div id="chapter-sub"></div></div>
+    <div id="scanfx" class="hidden"></div>
+    <div id="hint" class="hidden"></div>
+    <div id="goal"><div class="gl">Goal</div><div id="goal-title"></div><div class="gk"><span class="key">H</span> Hint</div></div>
+    <div id="hintcard" class="hidden"><div id="hint-level"></div><div id="hint-text"></div></div>
+  </div>
+  <div id="click-to-play" class="hidden">Click to continue</div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen dim hidden">
+    <div class="pause-box">
+      <img src="brand/scc_icon_white.png" class="pause-logo" alt="SCC" />
+      <div class="pause-title">Paused</div>
+      <div class="pause-season" id="pause-season"></div>
+      <button id="btn-resume" class="btn primary">Resume</button>
+      <button id="btn-journal" class="btn">Field Journal</button>
+      <button class="btn" data-panel="settings">Settings</button>
+      <button class="btn" data-panel="controls">Controls</button>
+      <button id="btn-title" class="btn">Save &amp; Return to Title</button>
+      <button id="btn-restart" class="btn ghost">Restart Journey</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="panel-settings" class="panel hidden">
+    <div class="panel-box">
+      <h2>Settings</h2>
+      <label>Mouse sensitivity <span id="set-sens-v"></span><input id="set-sens" type="range" min="0.2" max="3" step="0.05" /></label>
+      <label>Master volume <span id="set-vol-v"></span><input id="set-vol" type="range" min="0" max="1" step="0.01" /></label>
+      <label>Field of view <span id="set-fov-v"></span><input id="set-fov" type="range" min="55" max="100" step="1" /></label>
+      <label class="row"><input id="set-invert" type="checkbox" /> Invert vertical look</label>
+      <label class="row"><input id="set-bob" type="checkbox" /> Head bob</label>
+      <label class="row"><input id="set-run" type="checkbox" /> Always run (Shift to walk)</label>
+      <label class="row"><input id="set-beacon" type="checkbox" /> Goal beacon in the world</label>
+      <label>Graphics quality
+        <select id="set-quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      </label>
+      <div id="quality-note" class="note hidden">Quality changes apply the next time the world loads.</div>
+      <button id="btn-fullscreen" class="btn">Toggle Fullscreen</button>
+      <button class="btn primary" data-close>Done</button>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div id="panel-controls" class="panel hidden">
+    <div class="panel-box">
+      <h2>Controls</h2>
+      <table class="controls">
+        <tr><td>Look</td><td>Mouse (click the world to capture it)</td></tr>
+        <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
+        <tr><td>Sprint</td><td><kbd>Shift</kbd> (or turn on Always run)</td></tr>
+        <tr><td>Jump</td><td><kbd>Space</kbd></td></tr>
+        <tr><td>Crouch</td><td><kbd>C</kbd> / <kbd>Ctrl</kbd></td></tr>
+        <tr><td>Interact</td><td><kbd>E</kbd> (hold when prompted)</td></tr>
+        <tr><td>Scanner</td><td><kbd>Q</kbd> toggle</td></tr>
+        <tr><td>Equipment</td><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>0</kbd> to holster</td></tr>
+        <tr><td>Hint</td><td><kbd>H</kbd> (press again for the full solution)</td></tr>
+        <tr><td>Field journal</td><td><kbd>J</kbd> / <kbd>Tab</kbd></td></tr>
+        <tr><td>Inspect object</td><td>Move mouse to rotate · <kbd>E</kbd> take · <kbd>X</kbd> put back</td></tr>
+        <tr><td>Pause</td><td><kbd>Esc</kbd></td></tr>
+      </table>
+      <button class="btn primary" data-close>Done</button>
+    </div>
+  </div>
+
+  <!-- Note reader -->
+  <div id="note" class="hidden">
+    <div class="paper">
+      <div class="paper-season" id="note-season"></div>
+      <h3 id="note-title"></h3>
+      <pre id="note-body"></pre>
+      <button id="note-close" class="paper-close">Close · E</button>
+    </div>
+  </div>
+
+  <!-- Journal -->
+  <div id="journal" class="hidden">
+    <div class="journal-box">
+      <div class="journal-head">
+        <img src="brand/scc_icon_color.png" alt="SCC" />
+        <div><div class="jt">FIELD JOURNAL</div><div id="journal-meta"></div></div>
+        <button id="journal-close" class="x">Close · J</button>
+      </div>
+      <div class="jtabs"><button class="jtab on" data-tab="notes">Notes</button><button class="jtab" data-tab="log">Logbook</button><button class="jtab" data-tab="tools">Equipment</button></div>
+      <div id="journal-body"></div>
+    </div>
+  </div>
+
+  <!-- Inspect -->
+  <div id="inspect" class="hidden">
+    <div class="inspect-info"><h3 id="inspect-title"></h3><p id="inspect-text"></p>
+      <div class="inspect-keys"><span class="key">E</span> Take <span class="key">X</span> Put back · move mouse to rotate</div></div>
+  </div>
+
+  <!-- Finale -->
+  <div id="finale" class="screen hidden">
+    <div class="fin-inner">
+      <img src="brand/scc_lockup_white.png" class="fin-logo" alt="SCC" />
+      <h1>THE LAST BLOOM</h1>
+      <p class="fin-line">You arrived knowing nothing. The valley is alive because you kept going.</p>
+      <div class="fin-shots">
+        <figure><img id="fin-before" alt="The valley when you arrived" /><figcaption>The valley you entered</figcaption></figure>
+        <figure><img id="fin-after" alt="The valley now" /><figcaption>The valley you restored</figcaption></figure>
+      </div>
+      <div id="fin-stats"></div>
+      <div class="fin-buttons"><button id="btn-keep" class="btn primary">Keep Exploring</button><button id="btn-finale-title" class="btn">Return to Title</button></div>
+      <div class="fin-credit">Designed &amp; built for the Start Coding Club · No music — only the world.</div>
+    </div>
+  </div>
+
+  <div id="error" class="hidden"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
